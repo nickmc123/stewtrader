@@ -1,0 +1,33 @@
+# VPS deployment (x86 Linux): MT5-in-Wine container + StewTrader service.
+# The mt5 container exposes a web VNC on :3000 — open it once to log the
+# terminal into your broker; the login persists in the mt5-config volume.
+#
+# NOTE: point STEWTRADER_LLM_BASE_URL at wherever your model runs (an Ollama
+# box reachable from the VPS, or any OpenAI-compatible API).
+
+services:
+  mt5:
+    image: gmag11/metatrader5_vnc
+    platform: linux/amd64
+    restart: unless-stopped
+    volumes:
+      - mt5-config:/config
+    ports:
+      - "127.0.0.1:3000:3000"   # web VNC — keep localhost-only; reach via SSH tunnel
+    # RPyC port 8001 stays internal to the compose network on purpose.
+
+  stewtrader:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      STEWTRADER_MT5_HOST: mt5
+      STEWTRADER_MT5_PORT: "8001"
+      STEWTRADER_HOST: 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"   # localhost-only; expose via reverse proxy/tailnet
+    depends_on:
+      - mt5
+
+volumes:
+  mt5-config:
