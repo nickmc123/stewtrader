@@ -1,0 +1,9 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY stewtrader ./stewtrader
+RUN pip install --no-cache-dir ".[mt5]"
+
+EXPOSE 8080
+CMD ["python", "-m", "uvicorn", "stewtrader.server:app", "--host", "0.0.0.0", "--port", "8080"]
